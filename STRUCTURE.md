@@ -51,7 +51,7 @@ docs/
 │   │                           一張畫布兩行：hero.name（小字）＋ particleTitle（大字），同一批粒子
 │   ├── theme/              index.js（註冊 Resume、掛 Breadcrumb、ParticleTitle、FeatureSpotlight）
 │   │                       ＋ style.css（含把 hero 的 <h1 class="name"> 視覺上隱藏那段，見 CLAUDE.md §11）
-│   │                       ＋ hero 背景的顆粒漸層（純 CSS，見 CLAUDE.md §13）
+│   │                       ＋ 首頁整頁背景的顆粒漸層（純 CSS，見 CLAUDE.md §13）
 │   └── dist/ cache/        ⬜ 建置產物，不進版控
 ├── public/
 │   ├── img/                36 張圖（頭像、技術 logo、專案截圖）
@@ -179,7 +179,7 @@ footer 連結同理（Google 要求從首頁連得到）。
 | `test-theme.mjs` | 亮/暗模式對比度（含 headless Chrome）| 每日回歸 |
 | `test-sitemap.mjs` | sitemap 網址都帶 `/vlog/`、數量＝頁數、每個都對得上檔案（會先 build）| 每日回歸 |
 | `test-breadcrumb.mjs` | 麵包屑：指定頁文字、doc 頁都有／home 與 page 沒有、連結帶 `/vlog/` 且對得上檔案（會先 build）| 每日回歸 |
-| `test-home-effects.mjs` | 首頁兩個特效真的動得起來：粒子標題有點、游標會推開、會停下來；卡片聚光跟著游標、離開會清掉；hero 顆粒漸層在飄、顆粒在跳、在前景後面、減少動態時停（headless Chrome，會先 build）| 每日回歸 |
+| `test-home-effects.mjs` | 首頁兩個特效真的動得起來：粒子標題有點、游標會推開、會停下來；卡片聚光跟著游標、離開會清掉；首頁整頁顆粒漸層在飄、顆粒在跳、在前景後面、鋪滿視窗、減少動態時停（headless Chrome，會先 build）| 每日回歸 |
 | `test-structure.mjs` | 🔴 **這份文件的數字**對不對| 每日回歸 |
 
 🔴 **`npm test` 只跑 `test-sync-posts.mjs`。**

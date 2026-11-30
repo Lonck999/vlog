@@ -7,7 +7,7 @@
  * 首頁兩個特效：
  *   ① 粒子標題（components/ParticleTitle.vue，`5dd1ca4`）
  *   ② 卡片邊框聚光（components/FeatureSpotlight.vue ＋ theme/style.css，`b9e5526`）
- *   ③ hero 顆粒漸層背景（theme/style.css 純 CSS，2026-11-30 加，G 組）
+ *   ③ 首頁整頁顆粒漸層背景（theme/style.css 純 CSS，2026-11-30 加，G 組）
  *
  * 它們壞掉時 **build 照樣成功、其他測試照樣全綠、頁面照樣 200** ——
  * 只是畫面上少了效果（畫布空白、聚光不跟著游標）。只有打開首頁看才知道。
@@ -243,18 +243,21 @@ async function run(url) {
   }
 
   // ── 顆粒漸層背景（2026-11-30）───────────────────────────
-  console.log("\n【hero 顆粒漸層背景】");
+  console.log("\n【首頁整頁顆粒漸層背景】");
   const GR = `(() => {
-    const h = document.querySelector('.VPHome .VPHero');
+    const h = document.querySelector('.VPHome');
     if (!h) return null;
     const hs = getComputedStyle(h), b = getComputedStyle(h, '::before'), a = getComputedStyle(h, '::after');
     return { iso: hs.isolation,
       bAnim: b.animationName, bPlay: b.animationPlayState, bPos: b.backgroundPosition, bZ: b.zIndex,
       bImg: b.backgroundImage, aAnim: a.animationName, aBlend: a.mixBlendMode, aOp: +a.opacity,
-      aZ: a.zIndex, aImg: a.backgroundImage, aPos: a.backgroundPosition, mask: b.maskImage || b.webkitMaskImage };
+      aZ: a.zIndex, aImg: a.backgroundImage, aPos: a.backgroundPosition,
+      bFix: b.position, aFix: a.position, bW: parseFloat(b.width), bH: parseFloat(b.height),
+      vw: innerWidth, vh: innerHeight,
+      foot: getComputedStyle(document.querySelector('.VPFooter') || document.body).backgroundColor };
   })()`;
   const g1 = await EVAL(GR);
-  ck("G0 找得到 hero", !!g1);
+  ck("G0 找得到 .VPHome", !!g1);
   if (g1) {
     const blobs = (g1.bImg.match(/radial-gradient/g) || []).length;
     ck(`G1 光暈層是三團 radial-gradient（${blobs} 團）且在跑 grain-drift`,
@@ -270,10 +273,13 @@ async function run(url) {
     const seen = new Set();
     for (let k = 0; k < 6; k++) { seen.add((await EVAL(GR)).aPos); await sleep(170); }
     ck(`G4 🔴 顆粒真的在跳（1 秒內看到 ${seen.size} 個不同位置）`, seen.size >= 3);
-    ck(`G5 🔴 兩層都在前景後面（z-index ${g1.bZ}／${g1.aZ}，hero isolation=${g1.iso}）`,
+    ck(`G5 🔴 兩層都在前景後面（z-index ${g1.bZ}／${g1.aZ}，VPHome isolation=${g1.iso}）`,
        g1.bZ === "-1" && g1.aZ === "-1" && g1.iso === "isolate",
        "🔴 疊到前景上面的話，標題與按鈕會被蓋上一層雜訊");
-    ck("G6 底部有淡出遮罩（不然 hero 與 features 之間有分界線）", /linear-gradient/.test(g1.mask || ""));
+    ck(`G6 🔴 是整頁背景不是一小塊：兩層 fixed 且鋪滿視窗（${g1.bFix}/${g1.aFix}，${Math.round(g1.bW)}×${Math.round(g1.bH)} vs 視窗 ${g1.vw}×${g1.vh}）`,
+       g1.bFix === "fixed" && g1.aFix === "fixed" && Math.abs(g1.bW - g1.vw) < 2 && Math.abs(g1.bH - g1.vh) < 2,
+       "🔴 2026-11-30 第一版只做在 .VPHero，Lonck：「為甚麼不是整個背景而只是再一個小區塊?」");
+    ck(`G6b 首頁頁尾透明（${g1.foot}），背景一路到底`, /rgba\(0, 0, 0, 0\)|transparent/.test(g1.foot));
 
     await S("Emulation.setEmulatedMedia",
             { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });

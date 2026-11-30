@@ -257,19 +257,21 @@ slot 內容帶的是父元件的 scope ⇒ 那些樣式不會套上去，而 bui
 ⚠️ 只處理 `pointerType === 'mouse'`；手機沒效果是設計，不是壞掉。鍵盤 Tab 到卡片時整圈亮（`:focus-visible`）。
 ✅ 2026-11-27 驗過：淺／深色跨縫截圖、Tab 整圈亮、離開區塊座標清空、SPA 來回後一次移動只寫 3 次（沒有疊監聽）。
 
-### 13. 首頁 hero 背景的顆粒漸層（Grain Gradient，2026-11-30）
+### 13. 首頁整頁背景的顆粒漸層（Grain Gradient，2026-11-30）
 
-全部在 `theme/style.css`（純 CSS，零 JS）：`.VPHome .VPHero::before`＝三團 radial-gradient 光暈，
+全部在 `theme/style.css`（純 CSS，零 JS）：`.VPHome::before`＝三團 radial-gradient 光暈，
 `grain-drift` 12 秒一圈動 `background-position`；`::after`＝SVG `feTurbulence` 雜訊，`mix-blend-mode: overlay`、
 透明度 0.16（深色 0.2），`grain-jitter` 用 `steps(1)` 每秒跳 8 次。
 
+🔴 **範圍是整個首頁**：兩層 `position: fixed; inset: 0` 鋪滿視窗，內容捲過去、背景不動；首頁頁尾改透明（`.Layout:has(.VPHome) .VPFooter`）。
+⚠️ 第一版只做在 `.VPHero`（主視覺那塊）—— 他的需求第一句是「首頁的背景」、規格段落寫「Hero 背景」，我照後者做沒先問，
+他回「為甚麼不是整個背景而只是再一個小區塊?」。⇒ **需求與規格字面衝突時先問，不要挑一個做。**
+🔴 只掛在 `.VPHome` ⇒ 只有首頁有，文章頁不受影響。
 🔴 **顏色不指定新色**：c1／c2＝`--vp-home-hero-name-background` 那兩個 hex，c3＝`--vp-c-brand-1`。
 ⚠️ 不可把 hero-name-background 改成 `var(--grain-c1)` 之類：`ParticleTitle.vue` 用 `getPropertyValue` 讀**字面 hex**，改了它會靜默退回備援色。
-🔴 **兩層都是 `z-index: -1`，hero 設 `isolation: isolate`** ⇒ 永遠在標題／按鈕／圖片下面，雜訊不會蓋到前景字。
-🔴 **兩層都有底部淡出遮罩**：第一版沒有，截圖看到 hero 與 features 之間一條明顯分界（顆粒區整塊灰一階）。
-⚠️ 顆粒跳動用 `background-position` 不用 `transform` —— transform 會把遮罩一起搬走，淡出線會跟著跳。
+🔴 **兩層都是 `z-index: -1`，`.VPHome` 設 `isolation: isolate`** ⇒ 永遠在標題／按鈕／卡片下面，雜訊不會蓋到前景字。
 ⚠️ `prefers-reduced-motion: reduce` ⇒ 兩層動畫都停。
-✅ 回歸：`test-home-effects.mjs` G 組（光暈真的在動、顆粒真的在跳、在前景後面、有淡出、減少動態會停；5 種植入都會紅）。
+✅ 回歸：`test-home-effects.mjs` G 組（光暈在動、顆粒在跳、在前景後面、**fixed 鋪滿視窗**、頁尾透明、減少動態會停；7 種植入都會紅）。
 
 ### 🔴 兩個假綠燈（寫測試時最該記的部分）
 
