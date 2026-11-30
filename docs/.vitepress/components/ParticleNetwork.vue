@@ -1,6 +1,6 @@
 <script setup>
 /**
- * ParticleNetwork.vue —— 首頁整頁背景的粒子連線（Particle Network，2026-11-30）
+ * ParticleNetwork.vue —— 全站背景的粒子連線（Particle Network，2026-11-30）
  *
  * 數十顆小粒子緩慢漂浮、碰邊反彈；兩顆距離夠近就連線（越近越清楚、越遠越淡）；
  * 游標移入時附近粒子被輕輕吸過去，並跟游標連線 —— 像星座網路。
@@ -10,9 +10,10 @@
  *
  * ── 幾個刻意的決定（改之前先看完）────────────────────────────
  *
- * ① 範圍是「整個首頁」：canvas `position: fixed; inset: 0`，捲動時背景不動。
- *    掛在 `home-hero-before` slot ⇒ 在 .VPHome 裡面，只有首頁有。
- *    🔴 z-index: -1 ＋ .VPHome 的 `isolation: isolate`（theme/style.css）
+ * ① 範圍是「每一頁的整個背景」：canvas `position: fixed; inset: 0`，捲動時背景不動。
+ *    掛在 `layout-top` slot（同日先只做首頁，Lonck 隨後說「讓所有背景都套用」）。
+ *    ⚠️ layout-top 在 .Layout 裡、不隨 SPA 換頁卸載 ⇒ 換頁時粒子接著漂，不會重來。
+ *    🔴 z-index: -1 ＋ .Layout 的 `isolation: isolate`（theme/style.css）
  *       ⇒ 永遠畫在標題、按鈕、卡片下面，前景字不會被線蓋到。
  *    ⚠️ canvas 是 `pointer-events: none`（不然它會吃掉整頁的點擊）
  *       ⇒ 游標位置改聽 window 的 pointermove。

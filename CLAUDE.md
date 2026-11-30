@@ -257,20 +257,22 @@ slot 內容帶的是父元件的 scope ⇒ 那些樣式不會套上去，而 bui
 ⚠️ 只處理 `pointerType === 'mouse'`；手機沒效果是設計，不是壞掉。鍵盤 Tab 到卡片時整圈亮（`:focus-visible`）。
 ✅ 2026-11-27 驗過：淺／深色跨縫截圖、Tab 整圈亮、離開區塊座標清空、SPA 來回後一次移動只寫 3 次（沒有疊監聽）。
 
-### 13. 首頁整頁背景的粒子連線（Particle Network，2026-11-30）
+### 13. 全站背景的粒子連線（Particle Network，2026-11-30）
 
-`components/ParticleNetwork.vue`（Canvas 2D，零新依賴）掛在 `home-hero-before` slot。數十顆粒子漂浮、碰邊反彈，
+`components/ParticleNetwork.vue`（Canvas 2D，零新依賴）掛在 `layout-top` slot ⇒ **每一頁都有**（他先要首頁，隨後「讓所有背景都套用」）。
+⚠️ layout-top 在 `.Layout` 裡、不隨 SPA 換頁卸載 ⇒ 換頁時粒子接著漂、不重來，也不會疊出第二張。數十顆粒子漂浮、碰邊反彈，
 距離 < 140px（手機 110）兩兩連線、越近越清楚；游標 180px 內的粒子被輕輕吸過去並連到游標。
 
-🔴 **範圍是整個首頁**：canvas `position: fixed; inset: 0; z-index: -1; pointer-events: none`，捲動時背景不動。
-🔴 **`.VPHome` 的 `isolation: isolate`（theme/style.css）不可拿掉** —— 少了它 z-index:-1 的畫布會掉到頁面底色後面，整個看不見，而 build 綠、畫布照畫。
-🔴 首頁頁尾改透明（`.Layout:has(.VPHome) .VPFooter`），不然最下面切掉一塊背景。
+🔴 **範圍是每一頁的整個背景**：canvas `position: fixed; inset: 0; z-index: -1; pointer-events: none`，捲動時背景不動。
+🔴 **`.Layout` 的 `isolation: isolate`（theme/style.css）不可拿掉** —— 少了它 z-index:-1 的畫布會掉到頁面底色後面，整個看不見，而 build 綠、畫布照畫。
+🔴 頁尾改透明（`.Layout .VPFooter`；只寫 `.VPFooter` 會輸給 VitePress 的 scoped 樣式，照樣實色），不然最下面切掉一塊背景。
+⚠️ 導覽列、側邊欄、手機頁內導覽列維持實色：它們固定在畫面上，透明的話捲動時文章字會從底下透出來。
 ⚠️ 畫布不吃點擊 ⇒ 游標位置聽 `window` 的 `pointermove`；只收滑鼠／觸控筆（手機手指不吸）。
 🔴 **顏色不指定新色**：粒子＝`--vp-home-hero-name-background` 的兩個 hex 依 x 內插（同粒子標題），連線＝`--vp-c-brand-1`；`html.dark` 切換時重讀。
 ⚠️ 畫布像素 ＝ CSS 尺寸 × devicePixelRatio（上限 2）；粒子數依面積 28～90 顆。
 ⚠️ `prefers-reduced-motion` ⇒ 只畫一張靜態網路；`document.hidden` 停 rAF；`onBeforeUnmount` 收掉 rAF 與所有監聽。
 📜 同日稍早做過兩版純 CSS 的「顆粒漸層」：第一版只做在主視覺那塊（他回「為甚麼不是整個背景而只是再一個小區塊?」——需求句寫「首頁的背景」、規格寫「Hero 背景」，我挑了後者沒先問），第二版改整頁，之後他改要粒子連線，CSS 已整段移除。
-✅ 回歸：`test-home-effects.mjs` N 組 12 項（整頁 fixed、DPR 1 與 2 倍、前景後面且不吃點擊、有畫、在漂、頁尾透明、游標匯聚、減少動態靜態、SPA 換頁移除且 rAF 停）。
+✅ 回歸：`test-home-effects.mjs` N 組 12 項（整頁 fixed、DPR 1 與 2 倍、前景後面且不吃點擊、有畫、在漂、頁尾透明、游標匯聚、減少動態靜態、換到別頁還在且只有一張、直接開文章頁也有、來回換頁不疊）。
    植入 8 種都會紅（拔游標、不動、拿 isolation、不乘 DPR、不顧減少動態、卸載不收…）。
    ⚠️ 游標那項不比「移入前 vs 移入後」（粒子隨機，剛好漂到會亂跳），改比「游標在」vs「剛移走的下一刻」。
 

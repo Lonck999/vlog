@@ -243,23 +243,26 @@
 
 /**
  * --------------------------------------------------------------------------
- * Component: 首頁整頁背景的粒子連線（Particle Network，2026-11-30）
+ * Component: 全站背景的粒子連線（Particle Network，2026-11-30）
  * --------------------------------------------------------------------------
  * 畫面全部在 components/ParticleNetwork.vue（Canvas 2D，position: fixed 鋪滿視窗、
- * z-index: -1）。這裡只負責兩件讓它「在整頁後面」成立的事：
+ * z-index: -1，掛在 layout-top ⇒ 每一頁都有）。這裡只負責讓它「在內容後面」成立：
  *
- * 🔴 .VPHome 的 isolation: isolate —— canvas 的 z-index: -1 才會停在首頁內容的
- *    「下面、但在頁面底色上面」；少了它 canvas 會掉到 body 背景後面，整個看不見
+ * 🔴 .Layout 的 isolation: isolate —— canvas 的 z-index: -1 才會停在內容的「下面、
+ *    但在頁面底色上面」；少了它 canvas 會掉到 body 背景後面，整個看不見
  *    （build 綠、canvas 有畫，只是被底色蓋住）。
- * 🔴 首頁的頁尾改透明 —— 頁尾原本是實色底，會在最下面切掉一塊背景。
+ * 🔴 頁尾改透明 —— 頁尾原本是實色底，會在最下面切掉一塊背景。
+ * ⚠️ 導覽列、側邊欄、手機的頁內導覽列維持 VitePress 原本的實色底：
+ *    它們是固定在畫面上的操作區，透明的話捲動時文章字會從它們底下透出來。
  *
- * ⚠️ 同日稍早是純 CSS 的「顆粒漸層」，Lonck 改要粒子連線，已整段移除。
+ * 📜 同日稍早：純 CSS 顆粒漸層（只做主視覺 → 改整頁）→ 粒子連線只在首頁 → 全站。
  */
-.VPHome {
-  position: relative;
+.Layout {
   isolation: isolate;
 }
-.Layout:has(.VPHome) .VPFooter {
+/* ⚠️ 要寫 .Layout .VPFooter：只寫 .VPFooter 會輸給 VitePress 的 scoped 樣式（.VPFooter[data-v-…]），
+   頁尾照樣實色 —— 2026-11-30 回歸 N6 抓到。 */
+.Layout .VPFooter {
   background-color: transparent;
 }
 
