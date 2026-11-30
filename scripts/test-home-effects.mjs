@@ -146,17 +146,19 @@ async function run(url) {
     for (let i = 0; i < Math.min(a.fp.length, b.fp.length); i++) if (a.fp[i] !== b.fp[i]) n++;
     return n;
   };
+  // ⚠️ 最多等 40 輪（約 10 秒）：2026-11-30 實測 6 次要 1～18 輪才停（只給 12 輪時 3 次有 1 次誤報）。
   // 🔴 先量「沒碰它」時畫面自己會變多少（2026-11-30 植入「拔掉 pointermove」時
   //    P3 照樣綠 —— 進場動畫還沒完全停，前後兩張本來就不一樣）。
   //    ⇒ 等到靜止，再拿「靜止時的變動」當基準，游標造成的變動必須明顯大於它。
   let before = null, idle = 0;
   if (cvBox) {
-    for (let t = 0; t < 12; t++) {
+    for (let t = 0; t < 40; t++) {
       const a = await EVAL(SNAP);
       await sleep(250);
       const b = await EVAL(SNAP);
       before = b; idle = a && b ? fpDiff(a, b) : 0;
       if (idle <= 2) break;
+      if (process.env.EFFECTS_DEBUG) console.log(`    （第 ${t + 1} 輪 靜止量測 ${idle}）`);
     }
   }
   ck(`P2 畫布上真的有點（不透明像素 ${before ? before.ink : 0}）`,

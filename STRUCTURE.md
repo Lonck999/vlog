@@ -164,7 +164,7 @@ footer 連結同理（Google 要求從首頁連得到）。
 
 ---
 
-## `scripts/` ── 11 支
+## `scripts/` ── 12 支
 
 | 檔案 | 在幹嘛 | 怎麼跑 |
 |---|---|---|
@@ -178,6 +178,7 @@ footer 連結同理（Google 要求從首頁連得到）。
 | `test-theme.mjs` | 亮/暗模式對比度（含 headless Chrome）| 每日回歸 |
 | `test-sitemap.mjs` | sitemap 網址都帶 `/vlog/`、數量＝頁數、每個都對得上檔案（會先 build）| 每日回歸 |
 | `test-breadcrumb.mjs` | 麵包屑：指定頁文字、doc 頁都有／home 與 page 沒有、連結帶 `/vlog/` 且對得上檔案（會先 build）| 每日回歸 |
+| `test-home-effects.mjs` | 首頁兩個特效真的動得起來：粒子標題有點、游標會推開、會停下來；卡片聚光跟著游標、離開會清掉（headless Chrome，會先 build）| 每日回歸 |
 | `test-structure.mjs` | 🔴 **這份文件的數字**對不對| 每日回歸 |
 
 🔴 **`npm test` 只跑 `test-sync-posts.mjs`。**
