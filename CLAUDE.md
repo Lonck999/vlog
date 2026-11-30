@@ -257,6 +257,20 @@ slot 內容帶的是父元件的 scope ⇒ 那些樣式不會套上去，而 bui
 ⚠️ 只處理 `pointerType === 'mouse'`；手機沒效果是設計，不是壞掉。鍵盤 Tab 到卡片時整圈亮（`:focus-visible`）。
 ✅ 2026-11-27 驗過：淺／深色跨縫截圖、Tab 整圈亮、離開區塊座標清空、SPA 來回後一次移動只寫 3 次（沒有疊監聽）。
 
+### 13. 首頁 hero 背景的顆粒漸層（Grain Gradient，2026-11-30）
+
+全部在 `theme/style.css`（純 CSS，零 JS）：`.VPHome .VPHero::before`＝三團 radial-gradient 光暈，
+`grain-drift` 12 秒一圈動 `background-position`；`::after`＝SVG `feTurbulence` 雜訊，`mix-blend-mode: overlay`、
+透明度 0.16（深色 0.2），`grain-jitter` 用 `steps(1)` 每秒跳 8 次。
+
+🔴 **顏色不指定新色**：c1／c2＝`--vp-home-hero-name-background` 那兩個 hex，c3＝`--vp-c-brand-1`。
+⚠️ 不可把 hero-name-background 改成 `var(--grain-c1)` 之類：`ParticleTitle.vue` 用 `getPropertyValue` 讀**字面 hex**，改了它會靜默退回備援色。
+🔴 **兩層都是 `z-index: -1`，hero 設 `isolation: isolate`** ⇒ 永遠在標題／按鈕／圖片下面，雜訊不會蓋到前景字。
+🔴 **兩層都有底部淡出遮罩**：第一版沒有，截圖看到 hero 與 features 之間一條明顯分界（顆粒區整塊灰一階）。
+⚠️ 顆粒跳動用 `background-position` 不用 `transform` —— transform 會把遮罩一起搬走，淡出線會跟著跳。
+⚠️ `prefers-reduced-motion: reduce` ⇒ 兩層動畫都停。
+✅ 回歸：`test-home-effects.mjs` G 組（光暈真的在動、顆粒真的在跳、在前景後面、有淡出、減少動態會停；5 種植入都會紅）。
+
 ### 🔴 兩個假綠燈（寫測試時最該記的部分）
 
 第⑧節的斷言我連錯兩次，兩次都是**雙向驗證才抓到**：

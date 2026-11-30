@@ -7,6 +7,7 @@
  * 首頁兩個特效：
  *   ① 粒子標題（components/ParticleTitle.vue，`5dd1ca4`）
  *   ② 卡片邊框聚光（components/FeatureSpotlight.vue ＋ theme/style.css，`b9e5526`）
+ *   ③ hero 顆粒漸層背景（theme/style.css 純 CSS，2026-11-30 加，G 組）
  *
  * 它們壞掉時 **build 照樣成功、其他測試照樣全綠、頁面照樣 200** ——
  * 只是畫面上少了效果（畫布空白、聚光不跟著游標）。只有打開首頁看才知道。
@@ -239,6 +240,47 @@ async function run(url) {
     const left = await EVAL(`[...document.querySelectorAll('.VPFeatures .VPFeature')]
       .filter(c => c.style.getPropertyValue('--x')).length`);
     ck(`S4 游標離開後座標清掉（還留著 ${left} 張）`, left === 0);
+  }
+
+  // ── 顆粒漸層背景（2026-11-30）───────────────────────────
+  console.log("\n【hero 顆粒漸層背景】");
+  const GR = `(() => {
+    const h = document.querySelector('.VPHome .VPHero');
+    if (!h) return null;
+    const hs = getComputedStyle(h), b = getComputedStyle(h, '::before'), a = getComputedStyle(h, '::after');
+    return { iso: hs.isolation,
+      bAnim: b.animationName, bPlay: b.animationPlayState, bPos: b.backgroundPosition, bZ: b.zIndex,
+      bImg: b.backgroundImage, aAnim: a.animationName, aBlend: a.mixBlendMode, aOp: +a.opacity,
+      aZ: a.zIndex, aImg: a.backgroundImage, aPos: a.backgroundPosition, mask: b.maskImage || b.webkitMaskImage };
+  })()`;
+  const g1 = await EVAL(GR);
+  ck("G0 找得到 hero", !!g1);
+  if (g1) {
+    const blobs = (g1.bImg.match(/radial-gradient/g) || []).length;
+    ck(`G1 光暈層是三團 radial-gradient（${blobs} 團）且在跑 grain-drift`,
+       blobs === 3 && g1.bAnim === "grain-drift" && g1.bPlay === "running");
+    await sleep(1500);
+    const g2 = await EVAL(GR);
+    ck("G2 🔴 光暈真的在移動（1.5 秒前後 background-position 不同）", g2.bPos !== g1.bPos,
+       `前 ${g1.bPos}｜後 ${g2.bPos}`);
+    ck(`G3 顆粒層：feTurbulence 雜訊＋overlay＋低透明度（${g1.aOp}）＋grain-jitter`,
+       /feTurbulence/.test(decodeURIComponent(g1.aImg)) && g1.aBlend === "overlay" &&
+       g1.aOp > 0 && g1.aOp <= 0.35 && g1.aAnim === "grain-jitter");
+    // 顆粒每秒跳 8 次：連取幾次位置，至少要變過
+    const seen = new Set();
+    for (let k = 0; k < 6; k++) { seen.add((await EVAL(GR)).aPos); await sleep(170); }
+    ck(`G4 🔴 顆粒真的在跳（1 秒內看到 ${seen.size} 個不同位置）`, seen.size >= 3);
+    ck(`G5 🔴 兩層都在前景後面（z-index ${g1.bZ}／${g1.aZ}，hero isolation=${g1.iso}）`,
+       g1.bZ === "-1" && g1.aZ === "-1" && g1.iso === "isolate",
+       "🔴 疊到前景上面的話，標題與按鈕會被蓋上一層雜訊");
+    ck("G6 底部有淡出遮罩（不然 hero 與 features 之間有分界線）", /linear-gradient/.test(g1.mask || ""));
+
+    await S("Emulation.setEmulatedMedia",
+            { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await sleep(300);
+    const g3 = await EVAL(GR);
+    ck(`G7 減少動態時兩層都停（${g3.bAnim}／${g3.aAnim}）`, g3.bAnim === "none" && g3.aAnim === "none");
+    await S("Emulation.setEmulatedMedia", { features: [] });
   }
 
   ws.close();
