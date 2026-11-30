@@ -7,7 +7,7 @@
  * 首頁兩個特效：
  *   ① 粒子標題（components/ParticleTitle.vue，`5dd1ca4`）
  *   ② 卡片邊框聚光（components/FeatureSpotlight.vue ＋ theme/style.css，`b9e5526`）
- *   ③ 首頁整頁顆粒漸層背景（theme/style.css 純 CSS，2026-11-30 加，G 組）
+ *   ③ 首頁整頁背景粒子連線（components/ParticleNetwork.vue，2026-11-30，N 組；取代同日的顆粒漸層）
  *
  * 它們壞掉時 **build 照樣成功、其他測試照樣全綠、頁面照樣 200** ——
  * 只是畫面上少了效果（畫布空白、聚光不跟著游標）。只有打開首頁看才知道。
@@ -242,52 +242,100 @@ async function run(url) {
     ck(`S4 游標離開後座標清掉（還留著 ${left} 張）`, left === 0);
   }
 
-  // ── 顆粒漸層背景（2026-11-30）───────────────────────────
-  console.log("\n【首頁整頁顆粒漸層背景】");
-  const GR = `(() => {
-    const h = document.querySelector('.VPHome');
-    if (!h) return null;
-    const hs = getComputedStyle(h), b = getComputedStyle(h, '::before'), a = getComputedStyle(h, '::after');
-    return { iso: hs.isolation,
-      bAnim: b.animationName, bPlay: b.animationPlayState, bPos: b.backgroundPosition, bZ: b.zIndex,
-      bImg: b.backgroundImage, aAnim: a.animationName, aBlend: a.mixBlendMode, aOp: +a.opacity,
-      aZ: a.zIndex, aImg: a.backgroundImage, aPos: a.backgroundPosition,
-      bFix: b.position, aFix: a.position, bW: parseFloat(b.width), bH: parseFloat(b.height),
-      vw: innerWidth, vh: innerHeight,
+  // ── 整頁背景粒子連線（2026-11-30，取代同日的顆粒漸層）──────
+  console.log("\n【首頁整頁背景：粒子連線】");
+  await EVAL("window.scrollTo(0, 0)");
+  await mouse(5, 5);
+  await sleep(600);
+  const NET = `(() => {
+    const c = document.querySelector('.VPHome .particle-network');
+    if (!c) return null;
+    const cs = getComputedStyle(c), r = c.getBoundingClientRect();
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let ink = 0; const fp = [];
+    for (let i = 3; i < d.length; i += 4) { if (d[i] > 20) ink++; if (((i - 3) >> 2) % 211 === 0) fp.push(d[i] > 20 ? 1 : 0); }
+    return { ink, fp, pos: cs.position, z: cs.zIndex, pe: cs.pointerEvents, w: c.width, h: c.height,
+      cw: r.width, ch: r.height, vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio,
+      iso: getComputedStyle(document.querySelector('.VPHome')).isolation,
       foot: getComputedStyle(document.querySelector('.VPFooter') || document.body).backgroundColor };
   })()`;
-  const g1 = await EVAL(GR);
-  ck("G0 找得到 .VPHome", !!g1);
-  if (g1) {
-    const blobs = (g1.bImg.match(/radial-gradient/g) || []).length;
-    ck(`G1 光暈層是三團 radial-gradient（${blobs} 團）且在跑 grain-drift`,
-       blobs === 3 && g1.bAnim === "grain-drift" && g1.bPlay === "running");
-    await sleep(1500);
-    const g2 = await EVAL(GR);
-    ck("G2 🔴 光暈真的在移動（1.5 秒前後 background-position 不同）", g2.bPos !== g1.bPos,
-       `前 ${g1.bPos}｜後 ${g2.bPos}`);
-    ck(`G3 顆粒層：feTurbulence 雜訊＋overlay＋低透明度（${g1.aOp}）＋grain-jitter`,
-       /feTurbulence/.test(decodeURIComponent(g1.aImg)) && g1.aBlend === "overlay" &&
-       g1.aOp > 0 && g1.aOp <= 0.35 && g1.aAnim === "grain-jitter");
-    // 顆粒每秒跳 8 次：連取幾次位置，至少要變過
-    const seen = new Set();
-    for (let k = 0; k < 6; k++) { seen.add((await EVAL(GR)).aPos); await sleep(170); }
-    ck(`G4 🔴 顆粒真的在跳（1 秒內看到 ${seen.size} 個不同位置）`, seen.size >= 3);
-    ck(`G5 🔴 兩層都在前景後面（z-index ${g1.bZ}／${g1.aZ}，VPHome isolation=${g1.iso}）`,
-       g1.bZ === "-1" && g1.aZ === "-1" && g1.iso === "isolate",
-       "🔴 疊到前景上面的話，標題與按鈕會被蓋上一層雜訊");
-    ck(`G6 🔴 是整頁背景不是一小塊：兩層 fixed 且鋪滿視窗（${g1.bFix}/${g1.aFix}，${Math.round(g1.bW)}×${Math.round(g1.bH)} vs 視窗 ${g1.vw}×${g1.vh}）`,
-       g1.bFix === "fixed" && g1.aFix === "fixed" && Math.abs(g1.bW - g1.vw) < 2 && Math.abs(g1.bH - g1.vh) < 2,
-       "🔴 2026-11-30 第一版只做在 .VPHero，Lonck：「為甚麼不是整個背景而只是再一個小區塊?」");
-    ck(`G6b 首頁頁尾透明（${g1.foot}），背景一路到底`, /rgba\(0, 0, 0, 0\)|transparent/.test(g1.foot));
+  // 游標附近一圈（半徑 R）的不透明像素數 —— 游標連線會在這裡匯聚
+  const HUB = (x, y, R) => `(() => {
+    const c = document.querySelector('.VPHome .particle-network'); if (!c) return -1;
+    const k = c.width / innerWidth, d = c.getContext('2d').getImageData(
+      Math.round((${x} - ${R}) * k), Math.round((${y} - ${R}) * k), Math.round(${R} * 2 * k), Math.round(${R} * 2 * k)).data;
+    let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n;
+  })()`;
+  const n1 = await EVAL(NET);
+  ck("N0 找得到背景畫布（.VPHome 裡的 canvas.particle-network）", !!n1);
+  if (n1) {
+    ck(`N1 🔴 是整頁背景：fixed 鋪滿視窗（${n1.pos}，${Math.round(n1.cw)}×${Math.round(n1.ch)} vs ${n1.vw}×${n1.vh}）`,
+       n1.pos === "fixed" && Math.abs(n1.cw - n1.vw) < 2 && Math.abs(n1.ch - n1.vh) < 2,
+       "🔴 2026-11-30 背景第一版只做在主視覺那塊，Lonck：「為甚麼不是整個背景而只是再一個小區塊?」");
+    const ed = Math.min(n1.dpr, 2);
+    ck(`N2 畫布像素依 devicePixelRatio（${n1.w}×${n1.h}＝${n1.vw}×${n1.vh}×${ed}）`,
+       n1.w === Math.round(n1.vw * ed) && n1.h === Math.round(n1.vh * ed));
+    ck(`N3 🔴 在前景後面且不吃點擊（z-index ${n1.z}、pointer-events ${n1.pe}、VPHome isolation ${n1.iso}）`,
+       n1.z === "-1" && n1.pe === "none" && n1.iso === "isolate",
+       "🔴 少了 isolation 畫布會掉到頁面底色後面整個看不見；少了 pointer-events:none 整頁點不到");
+    ck(`N4 🔴 畫布上真的有粒子和線（不透明像素 ${n1.ink}）`, n1.ink > 300);
+    await sleep(800);
+    const n2 = await EVAL(NET);
+    let mv = 0; for (let i = 0; i < Math.min(n1.fp.length, n2.fp.length); i++) if (n1.fp[i] !== n2.fp[i]) mv++;
+    ck(`N5 🔴 粒子在漂浮（0.8 秒前後取樣點變動 ${mv} 個）`, mv >= 3);
+    ck(`N6 首頁頁尾透明（${n1.foot}），背景一路到底`, /rgba\(0, 0, 0, 0\)|transparent/.test(n1.foot));
 
-    await S("Emulation.setEmulatedMedia",
-            { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-    await sleep(300);
-    const g3 = await EVAL(GR);
-    ck(`G7 減少動態時兩層都停（${g3.bAnim}／${g3.aAnim}）`, g3.bAnim === "none" && g3.aAnim === "none");
-    await S("Emulation.setEmulatedMedia", { features: [] });
+    // 游標：找一個前景沒有東西擋的位置（features 下方空白處）
+    // 🔴 不比「移入前 vs 移入後」—— 粒子是隨機的，剛好有一顆漂到那裡時移入前就很多，
+    //    植入「拔掉游標」也曾因此 289→247 亂跳（2026-11-30）。改比「游標還在」vs
+    //    「游標剛移走的下一刻」：粒子位置幾乎沒變，差的就只有連到游標的那些線。
+    const hx = Math.round(n1.vw * 0.5), hy = Math.round(n1.vh - 40), R = 30;
+    await mouse(hx - 30, hy); await sleep(60); await mouse(hx, hy);
+    await sleep(1500);
+    const on = await EVAL(HUB(hx, hy, R));
+    await mouse(5, 5);
+    await sleep(60);
+    const off = await EVAL(HUB(hx, hy, R));
+    ck(`N7 🔴 游標附近粒子連到游標（游標周圍 ${R}px：游標在 ${on}、剛移走 ${off}）`, on - off >= 20,
+       "🔴 沒有匯聚 ⇒ pointermove 沒接上或游標連線沒畫");
+    await mouse(5, 5);
   }
+
+  // DPR：用 2 倍像素密度重新載入，畫布像素必須跟著翻倍（上面那項在 dpr=1 下驗不出來）
+  await S("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
+  await S("Page.reload");
+  await sleep(2500);
+  const d2 = await EVAL(NET);
+  ck(`N2b 2 倍密度螢幕畫布像素翻倍（${d2 ? d2.w + "×" + d2.h : "無"}，應為 ${1440 * 2}×${900 * 2}）`,
+     !!d2 && d2.w === 2880 && d2.h === 1800, "🔴 沒乘 devicePixelRatio ⇒ Retina／手機上線條糊掉");
+  await S("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+
+  // reduced-motion：要在元件掛載「之前」就生效 ⇒ 開著設定重新載入
+  await S("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await S("Page.reload");
+  await sleep(3000);
+  const r1 = await EVAL(NET);
+  await sleep(800);
+  const r2 = await EVAL(NET);
+  const same = r1 && r2 && r1.fp.join("") === r2.fp.join("");
+  ck(`N8 減少動態時畫一張靜態網路（有畫 ${r1 ? r1.ink : 0}、0.8 秒前後${same ? "相同" : "不同"}）`,
+     !!r1 && r1.ink > 300 && same);
+  await S("Emulation.setEmulatedMedia", { features: [] });
+
+  // SPA 換頁：離開首頁後背景要卸載（不然 rAF 在別頁空轉、畫布疊在文章上）
+  await S("Page.reload");
+  await sleep(2500);
+  await EVAL(`document.querySelector('a[href$="/pages/aboutMe/"], a[href*="aboutMe"]')?.click()`);
+  await sleep(2000);
+  const gone = await EVAL(`({ url: location.pathname, n: document.querySelectorAll('.particle-network').length })`);
+  // rAF 洩漏：別頁上 1 秒內 requestAnimationFrame 被呼叫幾次（迴圈沒停會是 ~60）
+  await EVAL(`(() => { window.__rafN = 0; const o = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) => { window.__rafN++; return o(f); }; })()`);
+  await sleep(1000);
+  const rafN = await EVAL("window.__rafN");
+  ck(`N9 SPA 換到別頁後背景畫布移除（${gone.url}，剩 ${gone.n} 個）`, gone.n === 0 && !/\/vlog\/$/.test(gone.url));
+  ck(`N10 🔴 換頁後動畫迴圈有停（1 秒內 requestAnimationFrame 呼叫 ${rafN} 次）`, rafN < 3,
+     "🔴 onBeforeUnmount 沒收 ⇒ 別頁上一直有看不見的迴圈在燒電");
 
   ws.close();
 }

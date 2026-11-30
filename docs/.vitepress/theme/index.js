@@ -7,6 +7,7 @@ import Resume from "../components/Resume.vue";
 import Breadcrumb from "../components/Breadcrumb.vue";
 import ParticleTitle from "../components/ParticleTitle.vue";
 import FeatureSpotlight from "../components/FeatureSpotlight.vue";
+import ParticleNetwork from "../components/ParticleNetwork.vue";
 
 /** @type {import('vitepress').Theme} */
 export default {
@@ -23,6 +24,9 @@ export default {
       //    ⚠️ slot 的位置在 hero 名稱「之前」 —— VitePress 畫的那個 <h1 class="name">
       //       由 theme/style.css 視覺上隱藏（留在 DOM 供 SEO／讀屏），
       //       流排順序則是 粒子標題 → tagline → actions。
+      // 🔴 2026-11-30 首頁整頁背景的粒子連線：canvas 是 position: fixed 鋪滿視窗、z-index: -1，
+      //    放在 .VPHome 裡（home-hero-before）才會被 .VPHome 的 isolation 收住、只出現在首頁。
+      "home-hero-before": () => h(ParticleNetwork),
       "home-hero-info-before": () => h(ParticleTitle),
       // 🔴 2026-11-27 features 卡片的邊框聚光：元件只負責寫 --x/--y，光暈在 theme/style.css。
       //    slot 只有 layout: home 會渲染 ⇒ 其他頁面不會掛上監聽。

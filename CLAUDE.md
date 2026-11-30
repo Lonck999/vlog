@@ -257,21 +257,22 @@ slot 內容帶的是父元件的 scope ⇒ 那些樣式不會套上去，而 bui
 ⚠️ 只處理 `pointerType === 'mouse'`；手機沒效果是設計，不是壞掉。鍵盤 Tab 到卡片時整圈亮（`:focus-visible`）。
 ✅ 2026-11-27 驗過：淺／深色跨縫截圖、Tab 整圈亮、離開區塊座標清空、SPA 來回後一次移動只寫 3 次（沒有疊監聽）。
 
-### 13. 首頁整頁背景的顆粒漸層（Grain Gradient，2026-11-30）
+### 13. 首頁整頁背景的粒子連線（Particle Network，2026-11-30）
 
-全部在 `theme/style.css`（純 CSS，零 JS）：`.VPHome::before`＝三團 radial-gradient 光暈，
-`grain-drift` 12 秒一圈動 `background-position`；`::after`＝SVG `feTurbulence` 雜訊，`mix-blend-mode: overlay`、
-透明度 0.16（深色 0.2），`grain-jitter` 用 `steps(1)` 每秒跳 8 次。
+`components/ParticleNetwork.vue`（Canvas 2D，零新依賴）掛在 `home-hero-before` slot。數十顆粒子漂浮、碰邊反彈，
+距離 < 140px（手機 110）兩兩連線、越近越清楚；游標 180px 內的粒子被輕輕吸過去並連到游標。
 
-🔴 **範圍是整個首頁**：兩層 `position: fixed; inset: 0` 鋪滿視窗，內容捲過去、背景不動；首頁頁尾改透明（`.Layout:has(.VPHome) .VPFooter`）。
-⚠️ 第一版只做在 `.VPHero`（主視覺那塊）—— 他的需求第一句是「首頁的背景」、規格段落寫「Hero 背景」，我照後者做沒先問，
-他回「為甚麼不是整個背景而只是再一個小區塊?」。⇒ **需求與規格字面衝突時先問，不要挑一個做。**
-🔴 只掛在 `.VPHome` ⇒ 只有首頁有，文章頁不受影響。
-🔴 **顏色不指定新色**：c1／c2＝`--vp-home-hero-name-background` 那兩個 hex，c3＝`--vp-c-brand-1`。
-⚠️ 不可把 hero-name-background 改成 `var(--grain-c1)` 之類：`ParticleTitle.vue` 用 `getPropertyValue` 讀**字面 hex**，改了它會靜默退回備援色。
-🔴 **兩層都是 `z-index: -1`，`.VPHome` 設 `isolation: isolate`** ⇒ 永遠在標題／按鈕／卡片下面，雜訊不會蓋到前景字。
-⚠️ `prefers-reduced-motion: reduce` ⇒ 兩層動畫都停。
-✅ 回歸：`test-home-effects.mjs` G 組（光暈在動、顆粒在跳、在前景後面、**fixed 鋪滿視窗**、頁尾透明、減少動態會停；7 種植入都會紅）。
+🔴 **範圍是整個首頁**：canvas `position: fixed; inset: 0; z-index: -1; pointer-events: none`，捲動時背景不動。
+🔴 **`.VPHome` 的 `isolation: isolate`（theme/style.css）不可拿掉** —— 少了它 z-index:-1 的畫布會掉到頁面底色後面，整個看不見，而 build 綠、畫布照畫。
+🔴 首頁頁尾改透明（`.Layout:has(.VPHome) .VPFooter`），不然最下面切掉一塊背景。
+⚠️ 畫布不吃點擊 ⇒ 游標位置聽 `window` 的 `pointermove`；只收滑鼠／觸控筆（手機手指不吸）。
+🔴 **顏色不指定新色**：粒子＝`--vp-home-hero-name-background` 的兩個 hex 依 x 內插（同粒子標題），連線＝`--vp-c-brand-1`；`html.dark` 切換時重讀。
+⚠️ 畫布像素 ＝ CSS 尺寸 × devicePixelRatio（上限 2）；粒子數依面積 28～90 顆。
+⚠️ `prefers-reduced-motion` ⇒ 只畫一張靜態網路；`document.hidden` 停 rAF；`onBeforeUnmount` 收掉 rAF 與所有監聽。
+📜 同日稍早做過兩版純 CSS 的「顆粒漸層」：第一版只做在主視覺那塊（他回「為甚麼不是整個背景而只是再一個小區塊?」——需求句寫「首頁的背景」、規格寫「Hero 背景」，我挑了後者沒先問），第二版改整頁，之後他改要粒子連線，CSS 已整段移除。
+✅ 回歸：`test-home-effects.mjs` N 組 12 項（整頁 fixed、DPR 1 與 2 倍、前景後面且不吃點擊、有畫、在漂、頁尾透明、游標匯聚、減少動態靜態、SPA 換頁移除且 rAF 停）。
+   植入 8 種都會紅（拔游標、不動、拿 isolation、不乘 DPR、不顧減少動態、卸載不收…）。
+   ⚠️ 游標那項不比「移入前 vs 移入後」（粒子隨機，剛好漂到會亂跳），改比「游標在」vs「剛移走的下一刻」。
 
 ### 🔴 兩個假綠燈（寫測試時最該記的部分）
 
