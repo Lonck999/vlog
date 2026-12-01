@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><!-- 自製圖示（2026-12-01，vlog 階段 D 預設封面）：不使用 Python 官方商標圖形 -->
+<rect x="4" y="4" width="56" height="56" rx="14" fill="#3572a5"/>
+<path d="M18 26l8 6-8 6" fill="none" stroke="#ffd43b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M30 40h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>

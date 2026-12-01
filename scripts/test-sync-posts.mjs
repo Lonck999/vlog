@@ -106,6 +106,33 @@ try {
   const jsIdx = join(REPO, 'docs', 'pages', 'studyNotes', 'contents', 'javaScript', 'index.md')
   ck('⑥b 🔴 手寫的 JavaScript index.md 原封不動', (await readFile(join(C, 'javaScript', 'index.md'), 'utf8')) === (await readFile(jsIdx, 'utf8')))
 
+  console.log('\n【⑥c】🔴 卡片（2026-12-01 階段 D）：圖＋標題＋摘要＋日期')
+  const card = (sec, slug) => (sec.match(new RegExp(`<PostCard href="[^"]*/${slug}\\.md"[^>]*/>`)) ?? [''])[0]
+  const vueSec = section(idx, 'vue')
+  const c1 = card(vueSec, 'hello-world')
+  ck('⑥c 每篇一張 <PostCard>', (vueSec.match(/<PostCard /g) ?? []).length === 2, vueSec)
+  ck('⑥c 沒指定 cover ⇒ 用該區預設圖', c1.includes('cover="/img/vue-icon.svg"'), c1)
+  ck('⑥c 日期在卡片上', c1.includes('date="2026-09-22"'), c1)
+  ck('⑥c 🔴 摘要＝正文第一段', c1.includes('summary="內文段落。"'), c1)
+  ck('⑥c 🔴 卡片區塊內沒有空行（markdown-it 遇空行會把後面的卡片當成文字）',
+    !/<div class="post-cards">[\s\S]*?\n\s*\n[\s\S]*?<\/div>/.test(vueSec.match(/<div class="post-cards">[\s\S]*?<\/div>/)?.[0] ?? 'x\n\nx'))
+  ck('⑥c AI 區用 AI 預設圖', card(section(idx, 'ai'), 'ai-first').includes('cover="/img/ai-icon.svg"'))
+  ck('⑥c 區目錄頁也是卡片', aiIdxText.includes('<PostCard ') && aiIdxText.includes('ai-first.md'))
+  // 自訂封面、跳過標題／清單／程式碼抓第一段、超長截斷、引號跳脫
+  await post('丁.md', 'publish: true\ntitle: 有 "引號" 的標題\ndate: 2026-09-24\nslug: custom-cover\ncategory: Vue\ncover: /img/my.png',
+    '## 小標\n\n- 清單不算\n\n```js\nconst x = 1\n```\n\n這是 **真正** 的第一段，有 [連結](https://x.y) 和 `code`。' + '很長'.repeat(60) + '\n\n第二段不要。\n')
+  r = await sync(SRC); ck('⑥c rc=0', r.code === 0, r.out.slice(-200))
+  idx = await readFile(INDEX, 'utf8')
+  const c4 = card(section(idx, 'vue'), 'custom-cover')
+  ck('⑥c 🔴 frontmatter 的 cover 優先於預設圖', c4.includes('cover="/img/my.png"'), c4)
+  ck('⑥c 摘要跳過標題／清單／程式碼、拿掉 markdown 符號', /summary="這是 真正 的第一段，有 連結 和 code。/.test(c4), c4)
+  ck('⑥c 🔴 超長摘要截斷在 80 字＋…', /summary="[^"]{80}…"/.test(c4) && !c4.includes('第二段'), c4)
+  ck('⑥c 🔴 標題的雙引號有跳脫（不然屬性會斷掉）', c4.includes('title="有 &quot;引號&quot; 的標題"'), c4)
+  await post('戊.md', 'publish: true\ntitle: 有摘要\ndate: 2026-09-19\nslug: has-desc\ncategory: Vue\ndescription: 我自己寫的摘要')
+  r = await sync(SRC); idx = await readFile(INDEX, 'utf8')
+  ck('⑥c vault 有 description 就用 description', card(section(idx, 'vue'), 'has-desc').includes('summary="我自己寫的摘要"'))
+  await rm(join(SRC, '丁.md')); await rm(join(SRC, '戊.md')); r = await sync(SRC); idx = await readFile(INDEX, 'utf8')
+
   console.log('\n【⑦】取消發布 → 那篇消失、區塊回到「還沒寫」、空目錄拿掉')
   await rm(join(SRC, '丙.md')); r = await sync(SRC)
   ck('⑦ 🔴 ai/posts/ 整個目錄拿掉', !existsSync(join(C, 'ai', 'posts')))

@@ -69,6 +69,40 @@ const stripWikilinks = body => body
   .replace(/\[\[([^\]]+)\]\]/g, '$1')
 function fail(msg) { console.error(`✖ ${msg}`); process.exit(1) }
 
+// ── 🔴 2026-12-01 vlog 階段 D：卡片（圖＋標題＋摘要＋日期）──────────────────
+// 封面：vault frontmatter 有 `cover:` 用自己的，沒有用該區預設圖（Lonck 選 A+C；預設圖選 A＝
+//      現有 5 張圖示直接用，AI／Python／股票 3 張自製 SVG）。
+// 摘要：自動抓正文第一段（Lonck 選 A），太長截斷。vault 有 description 就用 description。
+const DEFAULT_COVER = {
+  ai: '/img/ai-icon.svg', python: '/img/python-icon.svg', javaScript: '/img/javascript-icon.svg',
+  typeScript: '/img/typescript-icon.svg', vue: '/img/vue-icon.svg', stock: '/img/stock-icon.svg',
+  SCSS: '/img/scss-icon.svg', tailwindCSS: '/img/tailwind-icon.svg',
+}
+const SUMMARY_MAX = 80
+function autoSummary(body) {
+  // 跳過標題、程式碼區塊、清單、表格、引用、圖片、HTML；取第一個「一般文字段落」
+  const lines = body.replace(/```[\s\S]*?```/g, '\n\n').split(/\r?\n/)
+  let para = []
+  for (const line of lines) {
+    const t = line.trim()
+    if (!t) { if (para.length) break; continue }
+    if (/^(#|[-*+] |\d+\. |\||>|!\[|<|---)/.test(t)) { if (para.length) break; continue }
+    para.push(t)
+  }
+  let txt = para.join(' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|\*|_|`)/g, '')
+    .replace(/\s+/g, ' ').trim()
+  if ([...txt].length > SUMMARY_MAX) txt = [...txt].slice(0, SUMMARY_MAX).join('') + '…'
+  return txt
+}
+const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+// 🔴 整塊不能有空行：markdown-it 的 HTML 區塊遇到空行就結束，後面的 <PostCard> 會被當成段落文字
+const renderCards = (list, dir) => ['<div class="post-cards">',
+  ...list.map(p => `<PostCard href="/pages/studyNotes/contents/${dir}/posts/${p.slug}.md" title="${attr(p.title)}" date="${attr(p.date)}" summary="${attr(p.summary)}" cover="${attr(p.cover)}" />`),
+  '</div>'].join('\n')
+
 const entries = (await readdir(VAULT_DIR)).filter(f => f.endsWith('.md'))
 const published = []
 let skipped = 0
@@ -86,8 +120,11 @@ for (const file of entries) {
     data.description ? `description: ${yamlEscape(data.description)}` : null,
     `tags: [${(Array.isArray(data.tags) ? data.tags : []).map(yamlEscape).join(', ')}]`,
     'generated: true', '---', '', `# ${data.title}`, ''].filter(v => v !== null).join('\n')
+  const clean = stripWikilinks(body)
   published.push({ slug, dir, category: data.category, title: data.title, date: String(data.date), source: file,
-    content: fm + stripWikilinks(body).trimStart() })
+    summary: data.description ? String(data.description) : autoSummary(clean),
+    cover: typeof data.cover === 'string' && data.cover.trim() ? data.cover.trim() : DEFAULT_COVER[dir],
+    content: fm + clean.trimStart() })
 }
 
 // 🔴 slug 全站唯一（不同分類同 slug 雖然不會覆蓋，但網址只差一段很容易貼錯）
@@ -115,7 +152,7 @@ for (const [name, dir] of CATEGORIES) {
     (await readdir(join(CONTENTS, dir))).some(f => f !== 'posts' &&
       !(f === 'index.md' && readFileSync(join(CONTENTS, dir, f), 'utf8').includes('generated: true')))
   const inner = mine.length
-    ? mine.map(p => `- [${p.title}](/pages/studyNotes/contents/${dir}/posts/${p.slug}.md) <Badge type="info" text="${p.date}" />`).join('\n')
+    ? renderCards(mine, dir)
     : (hasNotes ? '' : EMPTY_TEXT)
   index = index.replace(re, `$1\n${inner}\n$2`)
 }
@@ -156,7 +193,7 @@ for (const [, dir] of CATEGORIES) {
   const idxIsGenerated = existsSync(idx) && (await readFile(idx, 'utf8')).includes('generated: true')
   const name = CATEGORIES.find(([, d]) => d === dir)[0]
   if (mine.length && (!existsSync(idx) || idxIsGenerated)) {
-    const list = mine.map(p => `- [${p.title}](/pages/studyNotes/contents/${dir}/posts/${p.slug}.md) <Badge type="info" text="${p.date}" />`).join('\n')
+    const list = renderCards(mine, dir)
     await writeFile(idx, `---\ngenerated: true\n---\n\n# ${name}\n\n### 目錄：\n\n${list}\n`, 'utf8')
   } else if (!mine.length && idxIsGenerated) {
     await rm(idx)

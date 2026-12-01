@@ -8,6 +8,7 @@ import Breadcrumb from "../components/Breadcrumb.vue";
 import ParticleTitle from "../components/ParticleTitle.vue";
 import FeatureSpotlight from "../components/FeatureSpotlight.vue";
 import ParticleNetwork from "../components/ParticleNetwork.vue";
+import PostCard from "../components/PostCard.vue";
 
 /** @type {import('vitepress').Theme} */
 export default {
@@ -36,5 +37,7 @@ export default {
   },
   enhanceApp({ app, router, siteData }) {
     app.component("Resume", Resume);
+    // 🔴 2026-12-01 階段 D：學習文章卡片，sync-posts.mjs 產生的 <PostCard …/> 靠這個全域註冊才渲染得出來
+    app.component("PostCard", PostCard);
   },
 };

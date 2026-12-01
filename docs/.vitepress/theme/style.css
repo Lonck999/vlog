@@ -351,3 +351,12 @@
 .VPNavScreenMenuGroup .items .group + .item {
   padding-top: 0;
 }
+
+/* 🔴 2026-12-01 vlog 階段 D：學習文章卡片的格線（卡片本身樣式在 components/PostCard.vue）。
+   sync-posts.mjs 產生 <div class="post-cards"> 包住各區的 <PostCard>。 */
+.vp-doc .post-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 16px 0 24px;
+}
