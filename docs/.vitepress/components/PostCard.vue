@@ -49,15 +49,18 @@ const img = computed(() => (props.cover.startsWith("/") ? withBase(props.cover) 
 }
 .post-card-cover {
   aspect-ratio: 16 / 9;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
   background: var(--vp-c-bg-alt);
 }
+/* 2026-12-01 封面改成整張場景圖（16:9），鋪滿 */
 .post-card-cover img {
-  max-width: 40%;
-  max-height: 60%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+.post-card:hover .post-card-cover img {
+  transform: scale(1.04);
 }
 .post-card-body {
   padding: 14px 16px 16px;

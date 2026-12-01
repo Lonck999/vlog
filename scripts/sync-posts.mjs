@@ -73,10 +73,11 @@ function fail(msg) { console.error(`✖ ${msg}`); process.exit(1) }
 // 封面：vault frontmatter 有 `cover:` 用自己的，沒有用該區預設圖（Lonck 選 A+C；預設圖選 A＝
 //      現有 5 張圖示直接用，AI／Python／股票 3 張自製 SVG）。
 // 摘要：自動抓正文第一段（Lonck 選 A），太長截斷。vault 有 description 就用 description。
+// 🔴 2026-12-01 改用地瓜球學習場景（像素風）＋筆電貼紙換各區圖示；產生方式 design/character/make_covers.py
 const DEFAULT_COVER = {
-  ai: '/img/ai-icon.svg', python: '/img/python-icon.svg', javaScript: '/img/javascript-icon.svg',
-  typeScript: '/img/typescript-icon.svg', vue: '/img/vue-icon.svg', stock: '/img/stock-icon.svg',
-  SCSS: '/img/scss-icon.svg', tailwindCSS: '/img/tailwind-icon.svg',
+  ai: '/img/covers/ai.jpg', python: '/img/covers/python.jpg', javaScript: '/img/covers/javascript.jpg',
+  typeScript: '/img/covers/typescript.jpg', vue: '/img/covers/vue.jpg', stock: '/img/covers/stock.jpg',
+  SCSS: '/img/covers/scss.jpg', tailwindCSS: '/img/covers/tailwind.jpg',
 }
 const SUMMARY_MAX = 80
 function autoSummary(body) {

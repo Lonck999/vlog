@@ -111,12 +111,15 @@ try {
   const vueSec = section(idx, 'vue')
   const c1 = card(vueSec, 'hello-world')
   ck('⑥c 每篇一張 <PostCard>', (vueSec.match(/<PostCard /g) ?? []).length === 2, vueSec)
-  ck('⑥c 沒指定 cover ⇒ 用該區預設圖', c1.includes('cover="/img/vue-icon.svg"'), c1)
+  ck('⑥c 沒指定 cover ⇒ 用該區預設圖', c1.includes('cover="/img/covers/vue.jpg"'), c1)
   ck('⑥c 日期在卡片上', c1.includes('date="2026-09-22"'), c1)
   ck('⑥c 🔴 摘要＝正文第一段', c1.includes('summary="內文段落。"'), c1)
   ck('⑥c 🔴 卡片區塊內沒有空行（markdown-it 遇空行會把後面的卡片當成文字）',
     !/<div class="post-cards">[\s\S]*?\n\s*\n[\s\S]*?<\/div>/.test(vueSec.match(/<div class="post-cards">[\s\S]*?<\/div>/)?.[0] ?? 'x\n\nx'))
-  ck('⑥c AI 區用 AI 預設圖', card(section(idx, 'ai'), 'ai-first').includes('cover="/img/ai-icon.svg"'))
+  // 🔴 每個預設封面檔都要真的存在（漏一張線上就是破圖，而且不會報錯）
+  const { DEFAULT_COVERS_CHECK } = { DEFAULT_COVERS_CHECK: ['ai','python','javascript','typescript','vue','stock','scss','tailwind'] }
+  ck('⑥c 🔴 8 張預設封面檔都在 docs/public/img/covers/', DEFAULT_COVERS_CHECK.every(n => existsSync(join(REPO, 'docs', 'public', 'img', 'covers', `${n}.jpg`))))
+  ck('⑥c AI 區用 AI 預設圖', card(section(idx, 'ai'), 'ai-first').includes('cover="/img/covers/ai.jpg"'))
   ck('⑥c 區目錄頁也是卡片', aiIdxText.includes('<PostCard ') && aiIdxText.includes('ai-first.md'))
   // 自訂封面、跳過標題／清單／程式碼抓第一段、超長截斷、引號跳脫
   await post('丁.md', 'publish: true\ntitle: 有 "引號" 的標題\ndate: 2026-09-24\nslug: custom-cover\ncategory: Vue\ncover: /img/my.png',
