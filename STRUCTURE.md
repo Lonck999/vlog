@@ -22,7 +22,7 @@ VitePress 靜態網站 → GitHub Actions → GitHub Pages
 | 項目 | 在幹嘛 | 🔴 注意 |
 |---|---|---|
 | `docs/` | **整個網站的內容** | VitePress 的 root |
-| `scripts/` | 8 支 `.mjs`：同步、發布、正規化、5 支測試 | 詳見下方 |
+| `scripts/` | 15 支 `.mjs`：同步、卡片、發布、正規化、測試 | 詳見下方 |
 | `.vitepress/` | ⬜ **未追蹤的建置快取** | 不是設定檔！設定在 `docs/.vitepress/` |
 | `.github/workflows/deploy.yml` | push 到 main 就 build＋部署 Pages | |
 | `.claude/` | 7 份 hookify 規則（本機紅線，給 Claude Code 讀）| 有進版控 |
@@ -166,15 +166,18 @@ footer 連結同理（Google 要求從首頁連得到）。
 
 ---
 
-## `scripts/` ── 12 支
+## `scripts/` ── 15 支
 
 | 檔案 | 在幹嘛 | 怎麼跑 |
 |---|---|---|
-| `sync-posts.mjs` | vault `05-心得/` → 學習文章各區 `contents/<區>/posts/`（依 `category`）| `npm run sync` |
+| `sync-posts.mjs` | vault `05-心得/` → 學習文章各區 `contents/<區>/posts/`（依 `category`），列表是卡片 | `npm run sync` |
+| `note-cards.mjs` | 🔴 2026-12-02：repo 裡舊筆記的目錄清單 → 卡片（標題＝原連結文字、摘要＝第一段、日期＝git 第一次加入、封面＝該區預設）；`--check` 只檢查不寫 | `npm run cards` |
+| `card-lib.mjs` | 卡片共用邏輯（預設封面、摘要規則、`<PostCard>` 產生），上面兩支都 import，只能有一份 | 被 import |
 | `publish.mjs` | 同步→commit→push→**等 Actions 部署完並驗線上** | `npm run publish` |
 | `publish-lib.mjs` | publish 用的純函式（挑「這次 commit」的 run、算文章線上網址），拆出來才測得到 | 被 `publish.mjs` import |
 | `normalize-links.mjs` | 統一站內連結寫法；含 `MOVED` 搬家對應表 | `node scripts/normalize-links.mjs` |
 | `test-sync-posts.mjs` | 同步的回歸（在暫存副本上跑）| `npm test` |
+| `test-note-cards.mjs` | 舊筆記卡片：跟筆記同步（`--check`）、href／封面都存在、區塊無空行、56 篇一篇不少 | `npm test` |
 | `test-publish-lib.mjs` | publish 不可等錯 run、要驗到文章頁本身（2026-11-01 假成功踩雷）| 每日回歸 |
 | `test-links.mjs` | 死連結＋導覽列＋MOVED| 每日回歸 |
 | `test-theme.mjs` | 亮/暗模式對比度（含 headless Chrome）| 每日回歸 |
@@ -183,7 +186,7 @@ footer 連結同理（Google 要求從首頁連得到）。
 | `test-home-effects.mjs` | 首頁兩個特效真的動得起來：粒子標題有點、游標會推開、會停下來；卡片聚光跟著游標、離開會清掉；全站背景粒子連線鋪滿視窗、依 DPR、在漂、游標匯聚、減少動態靜態、別頁也有且不疊（headless Chrome，會先 build）| 每日回歸 |
 | `test-structure.mjs` | 🔴 **這份文件的數字**對不對| 每日回歸 |
 
-🔴 **`npm test` 只跑 `test-sync-posts.mjs`。**
+🔴 **`npm test` 只跑 `test-sync-posts.mjs`、`test-publish-lib.mjs`、`test-note-cards.mjs`。**
 其他幾支只有 `~/.hermes/scripts/run_all_regressions.py`（glob `test-*.mjs`）會撿到。
 ⚠️ 所以**本機手動 `npm test` 綠不代表全部測過** —— 要全驗就跑每日回歸。
 

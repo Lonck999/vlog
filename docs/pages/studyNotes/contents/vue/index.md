@@ -30,4 +30,8 @@
 
 ## 常用方法
 
-- [01-active ── 用 `v-for` 時針對每筆資料傳入不同的 class](/pages/studyNotes/contents/vue/Vue/method/01-active.md)
+<!-- note-cards BEGIN（scripts/note-cards.mjs 產生，不要手改區塊內） -->
+<div class="post-cards">
+<PostCard href="/pages/studyNotes/contents/vue/Vue/method/01-active.md" title="01-active ── 用 `v-for` 時針對每筆資料傳入不同的 class" date="2024-12-30" summary="舉例來說，如果我們有一個陣列內容要做各自的style時，就可使用這個方式ＸＤＤ 不用懷疑我真的有遇過老闆覺得五顏六色的比較好看ＸＤＤＤ" cover="/img/covers/vue.jpg" />
+</div>
+<!-- note-cards END -->

@@ -275,7 +275,8 @@ function bodyCharsLoose(file) {
   const fmText = fm ? fm[1] : "";
   if (/^layout:\s*home/m.test(fmText)) return 9999;   // 內容在 frontmatter
   if (fm) t = t.slice(fm[0].length);
-  if (/<[A-Z][A-Za-z0-9]*\s*\/?>/.test(t)) return 9999; // 內容在 Vue 元件
+  // 🔴 2026-12-02：元件帶屬性也算（<PostCard href=… />）—— 舊寫法只認得 <Resume />，卡片頁全被判成 0 字
+  if (/<[A-Z][A-Za-z0-9]*(\s[^>]*)?\/?>/.test(t)) return 9999; // 內容在 Vue 元件
   t = t.replace(/<!--[\s\S]*?-->/g, "");
   // 🔴 **帶連結的標題就是內容**（目錄頁整頁都是 `## [標題](連結)`）——
   //    一律剝標題會把有效的目錄頁判成空白（第一版就這樣誤判了讀物清單）。
